@@ -1,7 +1,6 @@
 /*
-  MED@POINT WEBSITE CONTENT
-  Owner: edit the values in this file using the Owner website access page.
-  Keep the quotes and commas. Save changes in GitHub to update the public website.
+ MED@POINT store profile.
+ Update only details that are accurate and intended for public display.
 */
 window.MED_POINT = {
   storeName: "MED@POINT",
@@ -11,19 +10,8 @@ window.MED_POINT = {
   proprietor: "Bhaskar Raj",
   pharmacist: "Bhaskar Raj",
   licenceType: "Retail",
+  // Publish only after checking the current official certificate and licence validity.
   licenceNumber: "",
   pharmacistRegistration: "",
-  hours: "9:00 AM – 9:00 PM",
-  // Optional: use Google-style day/time notation only after confirming the working days.
-  schemaOpeningHours: "",
-  // Upload image files to the assets folder, then add their paths below.
-  // Example: logoUrl: "assets/med-at-point-logo.png"
-  logoUrl: "",
-  // Example: photos: ["assets/storefront.jpg", "assets/interior.jpg"]
-  photos: [],
-  services: [
-    { icon: "▣", title: "Retail medicines", description: "Enquire in-store about medicine availability." },
-    { icon: "＋", title: "Prescription support", description: "Prescription medicines are dispensed subject to applicable requirements." },
-    { icon: "♡", title: "Healthcare essentials", description: "Ask the store about available healthcare products." }
-  ]
+  hours: "9:00 AM – 9:00 PM"
 };
