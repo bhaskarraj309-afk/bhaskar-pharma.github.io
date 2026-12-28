@@ -1,12 +1,12 @@
 /*
- MED@POINT store profile.
+ JANTA MEDE store profile.
  Update only details that are accurate and intended for public display.
 */
 window.MED_POINT = {
   storeName: "MED@POINT",
   address: "RPS More, Danapur, Patna, Bihar, India",
   mapSearch: "RPS More, Danapur, Patna, Bihar, India",
-  phone: "7321011307",
+  phone: "73210113",
   proprietor: "Bhaskar Raj",
   pharmacist: "Bhaskar Raj",
   licenceType: "Retail",
