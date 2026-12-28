@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /med-at-point/owner.html
+
+Sitemap: https://bhaskarraj309-afk.github.io/sitemap.xml
