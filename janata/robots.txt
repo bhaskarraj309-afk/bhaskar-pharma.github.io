@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Disallow: /bhaskar-pharma.github.io/janata/owner.html
