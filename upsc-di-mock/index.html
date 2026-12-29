@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPSC DI Mock Simulator - ANS Pharmacology</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { light: '#0d9488', DEFAULT: '#0f766e', dark: '#115e59' }, // Teal theme for medical/pharma
+                        tcs: { answered: '#22c55e', notAnswered: '#ef4444', notVisited: '#e5e7eb', review: '#a855f7' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .q-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; transition: all 0.2s; color: white; border: 1px solid rgba(0,0,0,0.1); }
+        .q-answered { background-color: #22c55e; border-radius: 50% 50% 0 0; }
+        .q-not-answered { background-color: #ef4444; border-radius: 0 0 50% 50%; }
+        .q-not-visited { background-color: #f3f4f6; color: #374151; border-radius: 4px; border: 1px solid #d1d5db; }
+        .q-review { background-color: #a855f7; border-radius: 50%; }
+        .q-active-shadow { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.5); transform: scale(1.1); z-index: 10; border-color: #0f766e; }
+        
+        .radio-custom input[type="radio"] { display: none; }
+        .radio-custom label { display: flex; align-items: flex-start; padding: 12px 16px; margin-bottom: 12px; background-color: white; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .radio-custom label:hover { background-color: #f0fdfa; border-color: #5eead4; }
+        .radio-custom input[type="radio"]:checked + label { background-color: #f0fdfa; border-color: #0f766e; box-shadow: 0 0 0 1px #0f766e; }
+        .radio-icon { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; margin-right: 12px; margin-top: 2px; position: relative; flex-shrink: 0; }
+        .radio-custom input[type="radio"]:checked + label .radio-icon::after { content: ''; position: absolute; top: 3px; left: 3px; right: 3px; bottom: 3px; background-color: #0f766e; border-radius: 50%; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen overflow-hidden flex flex-col font-sans text-gray-800 selection:bg-brand selection:text-white">
+
+    <!-- Instructions Screen -->
+    <div id="instructionsScreen" class="absolute inset-0 bg-white z-50 flex flex-col h-full overflow-y-auto">
+        <header class="bg-brand text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-10">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold">UPSC Drug Inspector Grand Mock</h1>
+                <p class="text-sm text-teal-100">Subject: Pharmacology | Chapter: Autonomic Nervous System</p>
+            </div>
+            <div class="text-right hidden md:block">
+                <p class="font-bold border border-teal-400 px-3 py-1 rounded bg-teal-800">Candidate: Bhaskar</p>
+            </div>
+        </header>
+        <div class="max-w-4xl mx-auto w-full p-6 flex-grow">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Examination Guidelines</h2>
+            <div class="space-y-4 text-sm md:text-base text-gray-700">
+                <p>Welcome to the competitive simulation portal. Please review the criteria before commencing the test:</p>
+                <ul class="list-disc pl-5 space-y-2 bg-gray-50 p-4 rounded-lg border">
+                    <li><strong>Total Questions:</strong> 50 (High-Yield PYQ-based conceptual items).</li>
+                    <li><strong>Duration:</strong> 50 Minutes. The system will auto-submit when the timer reaches 00:00.</li>
+                    <li><strong>Marking Scheme:</strong> <span class="text-green-600 font-bold">+3 Marks</span> for correct answers, <span class="text-red-600 font-bold">-1 Mark</span> for incorrect answers.</li>
+                    <li><strong>Display:</strong> Question options are randomized to prevent pattern guessing.</li>
+                </ul>
+                <div class="bg-teal-50 p-4 rounded-lg mt-4 border border-teal-100">
+                    <h3 class="font-bold mb-2 text-teal-900">Navigation Palette Status:</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div class="flex items-center gap-2"><div class="q-btn q-answered w-8 h-8"></div> <span>Answered</span></div>
+                        <div class="flex items-center gap-2"><div class="q-btn q-not-answered w-8 h-8"></div> <span>Not Answered</span></div>
+                        <div class="flex items-center gap-2"><div class="q-btn q-not-visited w-8 h-8"></div> <span>Not Visited</span></div>
+                        <div class="flex items-center gap-2"><div class="q-btn q-review w-8 h-8"></div> <span>Review Later</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-8 flex items-center bg-yellow-50 p-4 rounded border border-yellow-200">
+                <input type="checkbox" id="agreeCheck" class="w-5 h-5 mr-3 cursor-pointer accent-brand" onchange="toggleStartBtn()">
+                <label for="agreeCheck" class="cursor-pointer select-none font-semibold text-gray-800">I have read the instructions and am ready to begin the examination.</label>
+            </div>
+            <div class="mt-6 text-center pb-10">
+                <button id="startBtn" onclick="startExam()" disabled class="bg-gray-400 text-white font-bold py-3 px-10 rounded-lg cursor-not-allowed transition-colors text-lg shadow-md">Proceed to Test</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Interface -->
+    <div id="examInterface" class="hidden flex-col h-full">
+        <header class="bg-brand text-white flex justify-between items-center px-4 py-2 shadow-md shrink-0 h-16 z-10 relative">
+            <div class="flex items-center gap-4">
+                <div class="font-bold text-lg hidden md:block">Pharmacology: ANS Simulator</div>
+                <div class="bg-teal-800 px-3 py-1 rounded text-sm border border-teal-500 shadow-inner">
+                    ID: <strong>Bhaskar</strong>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="bg-white text-gray-800 px-4 py-1.5 rounded-full shadow flex items-center gap-2 font-mono font-bold text-lg border-2 border-red-200">
+                    <i class="fa-regular fa-clock text-red-500 animate-pulse"></i>
+                    <span id="timerDisplay">50:00</span>
+                </div>
+                <button onclick="confirmSubmit()" class="bg-red-500 hover:bg-red-600 text-white px-5 py-1.5 rounded font-bold transition text-sm shadow-md">Submit Exam</button>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden relative">
+            <!-- Questions Panel -->
+            <div class="flex-1 flex flex-col bg-white">
+                <div class="flex justify-between items-center px-6 py-3 border-b bg-gray-50 shrink-0">
+                    <h2 class="text-xl font-bold text-gray-800">Question <span id="qNumber" class="text-brand">1</span></h2>
+                    <div class="text-xs font-bold text-teal-800 px-3 py-1 bg-teal-100 rounded-full border border-teal-300 uppercase tracking-wide">Autonomic Nervous System</div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-6 md:p-8">
+                    <div id="questionText" class="text-lg font-medium text-gray-800 mb-6 leading-relaxed"></div>
+                    <div id="optionsContainer" class="radio-custom max-w-3xl"></div>
+                </div>
+
+                <div class="bg-gray-100 border-t p-4 flex flex-wrap justify-between gap-3 shrink-0">
+                    <div class="flex gap-2">
+                        <button onclick="markForReview()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded font-semibold transition text-sm shadow-sm"><i class="fa-regular fa-bookmark mr-1"></i> Mark Review & Next</button>
+                        <button onclick="clearResponse()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2 rounded font-semibold transition text-sm shadow-sm"><i class="fa-solid fa-eraser mr-1"></i> Clear Response</button>
+                    </div>
+                    <button onclick="saveAndNext()" class="bg-brand hover:bg-brand-dark text-white px-8 py-2 rounded font-bold transition text-sm shadow-md">Save & Next <i class="fa-solid fa-chevron-right ml-1"></i></button>
+                </div>
+            </div>
+
+            <!-- Sidebar Grid -->
+            <div id="sidePanel" class="w-80 bg-gray-50 border-l flex flex-col shrink-0 absolute md:relative right-0 top-0 bottom-0 transform translate-x-full md:translate-x-0 transition-transform duration-300 z-20 shadow-xl md:shadow-none">
+                <div class="md:hidden bg-brand text-white p-3 flex justify-between items-center">
+                    <span class="font-bold">Question Palette</span>
+                    <button onclick="toggleSidebar()"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="p-4 bg-white border-b grid grid-cols-2 gap-3 text-xs font-semibold shrink-0">
+                    <div class="flex items-center gap-2"><div class="w-6 h-6 q-answered q-btn"></div><span id="cntAns" class="text-lg font-bold">0</span> Ans</div>
+                    <div class="flex items-center gap-2"><div class="w-6 h-6 q-not-answered q-btn"></div><span id="cntNotAns" class="text-lg font-bold">0</span> Not Ans</div>
+                    <div class="flex items-center gap-2"><div class="w-6 h-6 q-not-visited q-btn"></div><span id="cntNotVis" class="text-lg font-bold">50</span> Not Vis</div>
+                    <div class="flex items-center gap-2"><div class="w-6 h-6 q-review q-btn"></div><span id="cntRev" class="text-lg font-bold">0</span> Marked</div>
+                </div>
+                <div class="p-4 flex-1 overflow-y-auto bg-gray-50">
+                    <h3 class="font-bold text-gray-500 mb-3 text-xs uppercase tracking-wider">Question Grid</h3>
+                    <div id="questionGrid" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+            
+            <button onclick="toggleSidebar()" class="md:hidden absolute top-4 right-4 bg-brand text-white p-3 rounded-full shadow-lg z-10 flex items-center justify-center">
+                <i class="fa-solid fa-grip"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Result Dashboard -->
+    <div id="resultScreen" class="hidden absolute inset-0 bg-slate-100 z-50 flex flex-col h-full overflow-y-auto">
+        <header class="bg-gray-900 text-white p-6 shadow-xl text-center shrink-0 border-b-4 border-brand">
+            <h1 class="text-3xl font-extrabold uppercase tracking-widest text-teal-400">Final Scorecard</h1>
+            <p class="text-sm mt-2 text-gray-300">Candidate: Bhaskar | Subject: Pharmacology - Autonomic Nervous System</p>
+            <p class="text-xs mt-1 text-gray-400 font-mono" id="submissionTimeStamp"></p>
+        </header>
+
+        <div class="max-w-6xl mx-auto w-full p-4 md:p-6 flex-grow">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow border-l-4 border-blue-500 text-center relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-blue-100"><i class="fa-solid fa-trophy text-6xl"></i></div>
+                    <h3 class="text-gray-500 font-bold text-sm uppercase relative z-10">Total Score</h3>
+                    <p class="text-4xl font-black text-blue-600 mt-2 relative z-10"><span id="resTotalScore">0</span><span class="text-xl text-gray-400 font-medium">/150</span></p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow border-l-4 border-green-500 text-center relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-green-100"><i class="fa-solid fa-check-double text-6xl"></i></div>
+                    <h3 class="text-gray-500 font-bold text-sm uppercase relative z-10">Correct</h3>
+                    <p class="text-4xl font-black text-green-500 mt-2 relative z-10" id="resCorrect">0</p>
+                    <p class="text-xs text-green-600 mt-1 font-semibold relative z-10">(+3 Marks)</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow border-l-4 border-red-500 text-center relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-red-100"><i class="fa-solid fa-xmark text-6xl"></i></div>
+                    <h3 class="text-gray-500 font-bold text-sm uppercase relative z-10">Incorrect</h3>
+                    <p class="text-4xl font-black text-red-500 mt-2 relative z-10" id="resIncorrect">0</p>
+                    <p class="text-xs text-red-600 mt-1 font-semibold relative z-10">(-1 Mark)</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow border-l-4 border-purple-500 text-center relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-purple-100"><i class="fa-solid fa-bullseye text-6xl"></i></div>
+                    <h3 class="text-gray-500 font-bold text-sm uppercase relative z-10">Accuracy</h3>
+                    <p class="text-4xl font-black text-purple-600 mt-2 relative z-10"><span id="resAccuracy">0</span>%</p>
+                </div>
+            </div>
+
+            <div class="text-center mb-6">
+                <button onclick="toggleReviewSection()" id="reviewBtnToggle" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 px-8 rounded-full transition-all shadow-md">
+                    <i class="fa-solid fa-book-open mr-2"></i> Show Detailed Review
+                </button>
+            </div>
+
+            <div id="reviewWrapper" class="hidden bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+                <div class="bg-gray-100 border-b border-gray-200 text-gray-800 p-4 flex justify-between items-center">
+                    <h2 class="text-xl font-bold"><i class="fa-solid fa-list-check text-brand mr-2"></i> Comprehensive Answer Review</h2>
+                </div>
+                <div id="reviewContainer" class="divide-y divide-gray-200"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submit Modal -->
+    <div id="submitModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 z-[100] flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center transform transition-all">
+            <div class="text-yellow-500 text-6xl mb-4"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Final Submission</h2>
+            <p class="text-gray-600 mb-6">Are you sure you want to submit your test? No further modifications will be allowed.</p>
+            <div class="flex justify-center gap-4">
+                <button onclick="closeSubmitModal()" class="px-6 py-3 bg-gray-200 text-gray-800 font-bold rounded-lg hover:bg-gray-300 transition w-1/2">Cancel</button>
+                <button onclick="finishExam()" class="px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition w-1/2 shadow-md">Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 50 High-Yield UPSC DI Level Questions on Autonomic Nervous System Pharmacology
+        const rawQuestionBank = [
+            // CHOLINERGIC AGONISTS (1-10)
+            { q: "Which of the following cholinomimetic agents is highly resistant to both acetylcholinesterase and pseudocholinesterase, and possesses significant nicotinic activity?", o: ["Bethanechol", "Carbachol", "Methacholine", "Pilocarpine"], a: "Carbachol", exp: "Carbachol is a carbamic acid ester of choline. The carbamate substitution makes it highly resistant to hydrolysis by cholinesterases. Unlike bethanechol (which is highly muscarinic-selective), carbachol retains profound nicotinic activity alongside its muscarinic effects." },
+            { q: "A 45-year-old patient with Sjögren's syndrome is prescribed a direct-acting muscarinic agonist to treat severe xerostomia. Which of the following drugs was most likely prescribed?", o: ["Cevimeline", "Edrophonium", "Atropine", "Ipratropium"], a: "Cevimeline", exp: "Cevimeline is a direct-acting muscarinic agonist with high affinity for M3 receptors, particularly on salivary and lacrimal glands. It is FDA-approved specifically for the management of xerostomia in Sjögren's syndrome." },
+            { q: "Organophosphate poisoning primarily causes toxic effects via which of the following mechanisms?", o: ["Reversible competitive inhibition of acetylcholinesterase", "Irreversible phosphorylation of acetylcholinesterase", "Direct stimulation of pre-synaptic muscarinic autoreceptors", "Depletion of vesicular acetylcholine stores"], a: "Irreversible phosphorylation of acetylcholinesterase", exp: "Organophosphates (like malathion, parathion) bind to the esteratic site of acetylcholinesterase, causing phosphorylation of the enzyme. If not treated quickly with oximes (like Pralidoxime) before 'aging' occurs, this inhibition becomes irreversible." },
+            { q: "Which reversible anticholinesterase is highly lipophilic, readily crosses the blood-brain barrier, and is used specifically for the treatment of anticholinergic toxicity (e.g., atropine overdose)?", o: ["Neostigmine", "Pyridostigmine", "Physostigmine", "Edrophonium"], a: "Physostigmine", exp: "Physostigmine is a tertiary amine, making it lipophilic enough to cross the blood-brain barrier. It is the drug of choice for treating central nervous system toxicity caused by anticholinergic agents like atropine." },
+            { q: "A patient suspected of having Myasthenia Gravis is administered a short-acting acetylcholinesterase inhibitor for diagnostic purposes (Tensilon test). Which drug is utilized in this test?", o: ["Donepezil", "Echothiophate", "Edrophonium", "Rivastigmine"], a: "Edrophonium", exp: "Edrophonium is a very short-acting, reversible acetylcholinesterase inhibitor (quaternary alcohol). Its brief duration of action (5-15 mins) makes it ideal for diagnosing Myasthenia Gravis (Tensilon test) and differentiating it from a cholinergic crisis." },
+            { q: "Bethanechol is clinically indicated for which of the following conditions?", o: ["Paralytic ileus and urinary retention", "Asthma exacerbation", "Peptic ulcer disease", "Parkinson's disease"], a: "Paralytic ileus and urinary retention", exp: "Bethanechol primarily stimulates muscarinic receptors (M3) in the GI tract and urinary bladder, increasing detrusor tone and GI motility. It is indicated for non-obstructive urinary retention and neurogenic atony of the GI tract." },
+            { q: "Which of the following Alzheimer’s disease medications acts as a pseudo-reversible (carbamylating) inhibitor of acetylcholinesterase and butyrylcholinesterase?", o: ["Donepezil", "Rivastigmine", "Galantamine", "Tacrine"], a: "Rivastigmine", exp: "Rivastigmine is a carbamate derivative that slowly dissociates from cholinesterases, acting as a 'pseudo-irreversible' or slowly reversible inhibitor. It inhibits both AChE and BuChE, unlike Donepezil which is a highly selective reversible non-competitive AChE inhibitor." },
+            { q: "Varenicline, used for smoking cessation, acts via which mechanism on the autonomic/central nervous system?", o: ["Full agonist at alpha-4-beta-2 nicotinic receptors", "Partial agonist at alpha-4-beta-2 nicotinic receptors", "Irreversible antagonist at central muscarinic receptors", "Direct dopamine reuptake inhibitor"], a: "Partial agonist at alpha-4-beta-2 nicotinic receptors", exp: "Varenicline is a partial agonist at central α4β2 nicotinic acetylcholine receptors. It provides enough stimulation to reduce withdrawal cravings while blocking full activation by nicotine from smoking." },
+            { q: "A patient presents with pinpoint pupils, salivation, lacrimation, urination, defecation, and muscle fasciculations. These are classic signs of:", o: ["Atropine poisoning", "Sympathomimetic overdose", "Cholinergic crisis", "Neuromuscular blockade"], a: "Cholinergic crisis", exp: "These symptoms form the classic 'DUMBELS' or 'SLUDGE' mnemonic for cholinergic toxicity, typically caused by excess acetylcholine (e.g., from organophosphate poisoning). Muscle fasciculations result from overstimulation of nicotinic receptors." },
+            { q: "Pralidoxime (2-PAM) is ineffective as an antidote if administered too late after organophosphate exposure due to a biochemical process known as:", o: ["Enzyme aging", "Receptor downregulation", "Tachyphylaxis", "Phase II metabolism"], a: "Enzyme aging", exp: "Enzyme aging is the loss of an alkyl group from the phosphorylated acetylcholinesterase. Once aged, the enzyme-organophosphate bond becomes permanent and cannot be broken by cholinesterase reactivators like pralidoxime." },
+
+            // ANTICHOLINERGICS (11-20)
+            { q: "Which of the following muscarinic antagonists is a quaternary ammonium compound, preventing it from crossing the blood-brain barrier and causing central side effects?", o: ["Atropine", "Scopolamine", "Glycopyrrolate", "Benztropine"], a: "Glycopyrrolate", exp: "Glycopyrrolate is a quaternary amine. Because it is permanently charged, it cannot penetrate the CNS, preventing central anticholinergic side effects (delirium, confusion) while providing peripheral antimuscarinic action." },
+            { q: "Tiotropium is preferred over ipratropium for the maintenance treatment of COPD primarily because:", o: ["It selectively binds M1 and M3 receptors and dissociates slowly", "It has a shorter half-life reducing systemic toxicity", "It acts via nicotinic receptor blockade", "It does not cause dry mouth"], a: "It selectively binds M1 and M3 receptors and dissociates slowly", exp: "Tiotropium is a long-acting muscarinic antagonist (LAMA). It binds to M1, M2, and M3 but dissociates very slowly from M1 and M3 receptors while rapidly dissociating from M2 (autoreceptors), providing prolonged bronchodilation." },
+            { q: "A 6-year-old child presents with 'red as a beet, dry as a bone, blind as a bat, mad as a hatter, and hot as a hare.' This toxidrome is indicative of overdose by which drug class?", o: ["Cholinesterase inhibitors", "Muscarinic antagonists", "Alpha-1 agonists", "Beta-blockers"], a: "Muscarinic antagonists", exp: "This is the classic mnemonic for anticholinergic (antimuscarinic) toxicity, such as atropine or scopolamine overdose, resulting in vasodilation (red), anhidrosis (dry/hot), mydriasis/cycloplegia (blind), and CNS delirium (mad)." },
+            { q: "Which of the following selective M3 receptor antagonists is specifically indicated for the treatment of overactive bladder (OAB)?", o: ["Darifenacin", "Dicyclomine", "Tropicamide", "Trihexyphenidyl"], a: "Darifenacin", exp: "Darifenacin (along with solifenacin) is a highly selective M3 receptor antagonist used to reduce detrusor muscle overactivity in overactive bladder, thus minimizing M1 and M2 side effects." },
+            { q: "Scopolamine is uniquely highly effective for the prevention of motion sickness compared to other antimuscarinics due to its:", o: ["Inability to cross the blood-brain barrier", "High affinity for the vomiting center in the medulla and vestibular apparatus", "Direct action on gastrointestinal smooth muscle", "Selective blockade of M2 receptors in the heart"], a: "High affinity for the vomiting center in the medulla and vestibular apparatus", exp: "Scopolamine is highly lipophilic, rapidly entering the CNS where it blocks muscarinic receptors in the vestibular apparatus and the vomiting center, making it the most effective agent for prophylaxis of motion sickness." },
+            { q: "Which antimuscarinic agent is commonly formulated as eye drops to produce rapid, short-acting mydriasis and cycloplegia for ophthalmic examinations?", o: ["Atropine", "Homatropine", "Tropicamide", "Cyclopentolate"], a: "Tropicamide", exp: "Tropicamide has the shortest duration of action (roughly 4-6 hours) among the topically applied antimuscarinic mydriatics, making it the preferred agent for routine fundoscopic examinations to minimize patient inconvenience." },
+            { q: "In the treatment of Parkinson's disease, centrally acting anticholinergics like Benztropine are most effective at reducing which specific symptom?", o: ["Bradykinesia", "Tremor", "Postural instability", "Dementia"], a: "Tremor", exp: "Centrally acting antimuscarinics (Benztropine, Trihexyphenidyl) restore the balance between dopamine and acetylcholine in the striatum. They are particularly effective at controlling resting tremor and rigidity, but do little for bradykinesia." },
+            { q: "The administration of Atropine routinely causes tachycardia by blocking which receptor subtype on the sinoatrial (SA) node?", o: ["M1 receptors", "M2 receptors", "M3 receptors", "Beta-1 receptors"], a: "M2 receptors", exp: "M2 receptors are the predominant muscarinic subtype in the heart. Vagal stimulation releases ACh onto M2 receptors, decreasing heart rate. Atropine blocks these M2 receptors, leading to vagolysis and tachycardia." },
+            { q: "Which of the following conditions is an absolute contraindication for the use of non-selective antimuscarinic drugs?", o: ["Sinus bradycardia", "Narrow-angle glaucoma", "Irritable bowel syndrome", "Hyperhidrosis"], a: "Narrow-angle glaucoma", exp: "Antimuscarinics cause mydriasis (pupillary dilation), which can crowd the anterior chamber angle and impede aqueous humor drainage, precipitating a dangerous acute angle-closure glaucoma crisis." },
+            { q: "Dicyclomine is primarily utilized clinically as an antispasmodic agent for which of the following disorders?", o: ["Bronchial asthma", "Overactive bladder", "Irritable bowel syndrome (IBS)", "Peptic ulcer disease"], a: "Irritable bowel syndrome (IBS)", exp: "Dicyclomine has selective smooth muscle relaxant properties and acts as a non-specific antimuscarinic agent. It is primarily prescribed to relieve painful intestinal spasms associated with IBS." },
+
+            // ADRENERGIC AGONISTS (21-30)
+            { q: "Epinephrine is the drug of choice for anaphylactic shock because it acts as an agonist at:", o: ["Alpha-1 and Beta-2 receptors only", "Alpha-1, Alpha-2, Beta-1, and Beta-2 receptors", "Alpha-2 and Beta-1 receptors only", "Beta-1 and Beta-2 receptors only"], a: "Alpha-1, Alpha-2, Beta-1, and Beta-2 receptors", exp: "Epinephrine is a potent, non-selective agonist at all standard adrenergic receptors. In anaphylaxis, Alpha-1 causes vasoconstriction (raising BP and reducing airway edema), Beta-1 increases cardiac output, and Beta-2 induces profound bronchodilation." },
+            { q: "Which of the following is a direct-acting, selective Beta-1 adrenergic agonist used clinically for its positive inotropic effect in severe heart failure?", o: ["Dopamine", "Isoproterenol", "Dobutamine", "Albuterol"], a: "Dobutamine", exp: "Dobutamine is a synthetic catecholamine that acts primarily as a selective Beta-1 agonist. It prominently increases myocardial contractility (positive inotropy) with less effect on heart rate, making it useful in acute heart failure." },
+            { q: "Clonidine lowers systemic blood pressure primarily through which mechanism?", o: ["Direct relaxation of vascular smooth muscle", "Agonism of presynaptic Alpha-2 receptors in the vasomotor center", "Antagonism of peripheral Alpha-1 receptors", "Depletion of norepinephrine stores in nerve terminals"], a: "Agonism of presynaptic Alpha-2 receptors in the vasomotor center", exp: "Clonidine is a centrally acting Alpha-2 agonist. By stimulating presynaptic Alpha-2 autoreceptors in the brainstem (vasomotor center), it reduces central sympathetic outflow, thereby lowering heart rate and peripheral resistance." },
+            { q: "Low-dose continuous infusion of dopamine (1-2 mcg/kg/min) is classically associated with which predominant physiological response?", o: ["Profound systemic vasoconstriction", "Increased cardiac contractility via Beta-1 receptors", "Renal and splanchnic vasodilation via D1 receptors", "Bronchodilation via Beta-2 receptors"], a: "Renal and splanchnic vasodilation via D1 receptors", exp: "At very low 'renal' doses, dopamine selectively acts on peripheral D1 receptors, resulting in vasodilation of the renal, splanchnic, and coronary vascular beds, which can increase renal blood flow." },
+            { q: "Which of the following adrenergic agonists is a selective Beta-3 receptor agonist recently approved for the management of overactive bladder?", o: ["Mirabegron", "Ritodrine", "Salmeterol", "Dexmedetomidine"], a: "Mirabegron", exp: "Mirabegron activates Beta-3 receptors in the detrusor muscle of the urinary bladder, promoting detrusor relaxation and increasing bladder capacity, offering an alternative to antimuscarinics for overactive bladder." },
+            { q: "Phenylephrine, often used as a nasal decongestant and pressor agent, selectively targets which receptor?", o: ["Alpha-1", "Alpha-2", "Beta-1", "Beta-2"], a: "Alpha-1", exp: "Phenylephrine is a potent, selective Alpha-1 adrenergic agonist. It causes profound vasoconstriction, raising blood pressure systemically or reducing mucosal edema when applied topically." },
+            { q: "Salmeterol differs from albuterol (salbutamol) primarily in that it:", o: ["Has a highly selective affinity for Alpha receptors", "Possesses a very long duration of action due to its lipophilic side chain", "Is administered exclusively via the intravenous route", "Lacks any significant bronchodilatory properties"], a: "Possesses a very long duration of action due to its lipophilic side chain", exp: "Salmeterol is a long-acting Beta-2 agonist (LABA). Its long lipophilic tail anchors it to the cell membrane near the receptor, leading to a prolonged duration of action (>12 hours), suitable for asthma/COPD maintenance, not acute rescue." },
+            { q: "Which of the following indirect-acting sympathomimetics works primarily by displacing stored catecholamines from nerve terminals rather than inhibiting their reuptake?", o: ["Cocaine", "Tyramine", "Amitriptyline", "Methylphenidate"], a: "Tyramine", exp: "Tyramine is taken up into the nerve terminal by NET and displaces norepinephrine from synaptic vesicles. Cocaine and tricyclic antidepressants, in contrast, act primarily by inhibiting the reuptake (NET) of catecholamines." },
+            { q: "Isoproterenol causes a marked drop in diastolic blood pressure and tachycardia. This occurs because it is an agonist at:", o: ["Beta-1 and Beta-2 receptors exclusively", "Alpha-1 and Beta-1 receptors", "Alpha-1 and Alpha-2 receptors", "Only Beta-3 receptors"], a: "Beta-1 and Beta-2 receptors exclusively", exp: "Isoproterenol is a non-selective pure Beta agonist with almost no Alpha activity. Beta-2 activation causes massive peripheral vasodilation (dropping diastolic BP), and Beta-1 activation causes profound tachycardia." },
+            { q: "In the context of the 'cheese reaction', patients taking MAO inhibitors can experience a hypertensive crisis if they consume foods rich in tyramine. Tyramine's physiological effect is ultimately mediated by the excessive release of:", o: ["Acetylcholine", "Histamine", "Norepinephrine", "Serotonin"], a: "Norepinephrine", exp: "Tyramine enters the adrenergic nerve terminal and displaces massive amounts of norepinephrine into the synapse. If MAO is inhibited, the displaced NE is not degraded, causing severe Alpha-1 mediated vasoconstriction and hypertensive crisis." },
+
+            // ADRENERGIC ANTAGONISTS (31-40)
+            { q: "Prazosin effectively treats hypertension by blocking which receptor?", o: ["Alpha-1 postsynaptic receptors", "Alpha-2 presynaptic receptors", "Beta-1 receptors in the juxtaglomerular apparatus", "Non-selective alpha receptors"], a: "Alpha-1 postsynaptic receptors", exp: "Prazosin is a selective Alpha-1 receptor antagonist. By blocking postsynaptic Alpha-1 receptors on vascular smooth muscle, it causes vasodilation and lowers blood pressure." },
+            { q: "A patient taking a non-selective alpha-blocker like Phentolamine experiences profound reflex tachycardia. This is significantly exacerbated because phentolamine also blocks:", o: ["Alpha-1 receptors", "Alpha-2 presynaptic autoreceptors", "Beta-1 receptors", "Beta-2 receptors"], a: "Alpha-2 presynaptic autoreceptors", exp: "Phentolamine is a non-selective Alpha (1 and 2) blocker. Blocking presynaptic Alpha-2 autoreceptors prevents the negative feedback on NE release, resulting in massive NE release that overstimulates Beta-1 receptors in the heart." },
+            { q: "Which beta-blocker is uniquely classified as possessing both non-selective beta-blocking and selective alpha-1 blocking activity?", o: ["Propranolol", "Metoprolol", "Labetalol", "Atenolol"], a: "Labetalol", exp: "Labetalol (and Carvedilol) are unique mixed antagonists that block Beta-1, Beta-2, and Alpha-1 receptors. The concurrent alpha blockade prevents the reflex peripheral vasoconstriction typically seen with pure beta-blockers." },
+            { q: "Tamsulosin is frequently prescribed for Benign Prostatic Hyperplasia (BPH) with fewer systemic hypotensive side effects than prazosin. This is due to its selectivity for:", o: ["Alpha-1A receptors", "Alpha-1B receptors", "Alpha-2A receptors", "Beta-3 receptors"], a: "Alpha-1A receptors", exp: "Tamsulosin is highly selective for the Alpha-1A receptor subtype, which predominates in the prostate and bladder neck, causing relaxation there while having minimal effect on Alpha-1B receptors in blood vessels." },
+            { q: "Which of the following beta-blockers is known for having Intrinsic Sympathomimetic Activity (ISA), meaning it acts as a partial agonist?", o: ["Pindolol", "Metoprolol", "Atenolol", "Carvedilol"], a: "Pindolol", exp: "Pindolol and Acebutolol possess ISA. They act as partial agonists at beta receptors, preventing the profound resting bradycardia seen with pure antagonists, while still blunting peak sympathetic responses during exercise." },
+            { q: "A diabetic patient on insulin therapy should be cautious when taking non-selective beta-blockers (like propranolol) because these drugs can:", o: ["Increase peripheral insulin resistance", "Mask the symptoms of hypoglycemia (e.g., tachycardia)", "Directly induce severe hyperglycemia", "Increase glycogenolysis in the liver"], a: "Mask the symptoms of hypoglycemia (e.g., tachycardia)", exp: "Beta-blockers can mask sympathetically-mediated warning signs of hypoglycemia, particularly tachycardia and tremor. Furthermore, non-selective beta-blockers delay recovery from hypoglycemia by blocking beta-2 mediated glycogenolysis." },
+            { q: "Phenoxybenzamine is used specifically in the preoperative management of pheochromocytoma because it provides:", o: ["Reversible blockade of Alpha-1 receptors", "Irreversible, covalent blockade of Alpha-1 and Alpha-2 receptors", "Selective Beta-1 blockade", "Direct catecholamine synthesis inhibition"], a: "Irreversible, covalent blockade of Alpha-1 and Alpha-2 receptors", exp: "Phenoxybenzamine alkylates alpha receptors, forming a covalent, irreversible bond. This non-competitive blockade ensures that sudden massive surges of catecholamines from a pheochromocytoma cannot overcome the block." },
+            { q: "Which of the following beta-blockers is notable for its extremely short half-life (around 9 minutes) and is administered by continuous IV infusion for acute control of arrhythmias or hypertension?", o: ["Esmolol", "Nadolol", "Timolol", "Sotalol"], a: "Esmolol", exp: "Esmolol is an ultra-short-acting cardioselective beta-1 blocker. It contains an ester linkage that is rapidly degraded by red blood cell esterases, allowing precise, titratable IV control in critical care settings." },
+            { q: "Timolol is clinically utilized in the management of open-angle glaucoma. What is its mechanism of action in the eye?", o: ["Increases the outflow of aqueous humor via the trabecular meshwork", "Causes profound miosis, opening the canal of Schlemm", "Decreases the production of aqueous humor by the ciliary body", "Directly dehydrates the vitreous humor"], a: "Decreases the production of aqueous humor by the ciliary body", exp: "Timolol is a non-selective beta-blocker administered topically. It lowers intraocular pressure by blocking beta receptors on the ciliary epithelium, which significantly reduces the active secretion of aqueous humor." },
+            { q: "Nebivolol is a highly selective Beta-1 antagonist that also possesses novel vasodilatory properties mediated by the release of:", o: ["Prostacyclin (PGI2)", "Nitric Oxide (NO)", "Bradykinin", "Atrial Natriuretic Peptide (ANP)"], a: "Nitric Oxide (NO)", exp: "Nebivolol uniquely possesses high cardioselectivity combined with vasodilatory action. This vasodilation is mediated through the endothelial beta-3 receptor stimulation or a direct effect that promotes Nitric Oxide release." },
+
+            // GANGLIONIC & NEUROMUSCULAR (41-50)
+            { q: "Hexamethonium produces its pharmacological effects primarily by acting as a:", o: ["Depolarizing neuromuscular blocker", "Non-depolarizing competitive ganglionic blocker", "Acetylcholinesterase inhibitor", "Muscarinic agonist"], a: "Non-depolarizing competitive ganglionic blocker", exp: "Hexamethonium is the prototypical non-depolarizing ganglionic blocker. It competitively antagonizes neuronal nicotinic (Nn) receptors at both sympathetic and parasympathetic ganglia." },
+            { q: "The expected physiological effect of complete ganglionic blockade on the cardiovascular system of a resting patient is:", o: ["Severe bradycardia", "Tachycardia and hypotension", "Hypertension and bradycardia", "No change in heart rate or blood pressure"], a: "Tachycardia and hypotension", exp: "At rest, the heart is under dominant parasympathetic (vagal) tone, while blood vessels are under dominant sympathetic tone. Ganglionic blockade removes both, resulting in tachycardia (loss of vagal tone) and hypotension/vasodilation (loss of sympathetic tone)." },
+            { q: "Which of the following neuromuscular blocking agents is depolarizing, acts as an agonist at the motor end plate, and can cause transient fasciculations before paralysis?", o: ["Vecuronium", "Atracurium", "Rocuronium", "Succinylcholine"], a: "Succinylcholine", exp: "Succinylcholine is the only clinically used depolarizing neuromuscular blocker. It binds to the Nm receptor, initially causing depolarization (fasciculations), followed by receptor desensitization and flaccid paralysis." },
+            { q: "A patient genetically deficient in pseudocholinesterase (plasma cholinesterase) is administered succinylcholine during surgery. What is the expected clinical consequence?", o: ["Immediate severe bronchospasm", "Prolonged apnea and paralysis", "Failure to induce muscle relaxation", "Malignant hyperthermia"], a: "Prolonged apnea and paralysis", exp: "Succinylcholine is rapidly hydrolyzed by plasma pseudocholinesterase. Patients with atypical or deficient pseudocholinesterase cannot metabolize the drug quickly, leading to prolonged duration of action and prolonged postoperative apnea." },
+            { q: "Which non-depolarizing neuromuscular blocker undergoes spontaneous non-enzymatic degradation in plasma (Hoffmann elimination), making it safe for patients with renal or hepatic failure?", o: ["Pancuronium", "Vecuronium", "Atracurium", "Tubocurarine"], a: "Atracurium", exp: "Atracurium (and cisatracurium) is primarily degraded spontaneously in the plasma at physiological pH and temperature via Hoffmann elimination, independent of renal or hepatic function." },
+            { q: "Sugammadex is a novel reversal agent specifically designed to rapidly encapsulate and reverse the neuromuscular blockade induced by:", o: ["Succinylcholine", "Atracurium", "Rocuronium and Vecuronium", "Pancuronium"], a: "Rocuronium and Vecuronium", exp: "Sugammadex is a modified gamma-cyclodextrin that selectively binds and encapsulates steroidal non-depolarizing neuromuscular blockers, specifically rocuronium and vecuronium, instantly reversing their action." },
+            { q: "Reserpine exerts its profound sympatholytic effect by which biochemical mechanism?", o: ["Blocking the Alpha-1 receptor", "Inhibiting Tyrosine Hydroxylase", "Irreversibly inhibiting the Vesicular Monoamine Transporter (VMAT)", "Inhibiting Monoamine Oxidase (MAO)"], a: "Irreversibly inhibiting the Vesicular Monoamine Transporter (VMAT)", exp: "Reserpine blocks VMAT, preventing the uptake and storage of dopamine and norepinephrine into synaptic vesicles. This leaves the catecholamines exposed to cytoplasmic MAO, resulting in profound depletion of neurotransmitter stores." },
+            { q: "Guanethidine prevents the release of norepinephrine from sympathetic nerve terminals, but its action is critically dependent on:", o: ["Active uptake into the nerve terminal by NET (Uptake 1)", "Being highly lipophilic to cross the BBB", "Simultaneous alpha receptor blockade", "The presence of calcium channels"], a: "Active uptake into the nerve terminal by NET (Uptake 1)", exp: "Guanethidine requires active transport into the sympathetic neuron via the Norepinephrine Transporter (NET or Uptake 1) to exert its action (replacing NE in vesicles and preventing release). Drugs like cocaine or TCAs block NET, thereby blocking guanethidine's effect." },
+            { q: "Cocaine produces potent sympathomimetic effects primarily by:", o: ["Directly agonizing post-synaptic alpha and beta receptors", "Inhibiting the reuptake of catecholamines (NET inhibition)", "Increasing the synthesis of dopamine", "Inhibiting COMT in the synaptic cleft"], a: "Inhibiting the reuptake of catecholamines (NET inhibition)", exp: "Cocaine is a potent inhibitor of the Norepinephrine Transporter (NET) and Dopamine Transporter (DAT). By blocking reuptake (Uptake 1), it allows catecholamines to accumulate in the synaptic cleft, intensely prolonging sympathetic stimulation." },
+            { q: "Administration of high-dose acetylcholine following the complete blockade of muscarinic receptors by atropine causes a paradoxical rise in blood pressure. This effect is mediated by:", o: ["Stimulation of unblocked M3 receptors on blood vessels", "Release of epinephrine from the adrenal medulla via nicotinic receptor activation", "Direct activation of alpha-1 receptors by acetylcholine", "Reflex sympathetic activation via baroreceptors"], a: "Release of epinephrine from the adrenal medulla via nicotinic receptor activation", exp: "High doses of ACh will activate nicotinic receptors on sympathetic ganglia and the adrenal medulla. In the presence of atropine (which blocks the dominant muscarinic vasodilation), this nicotinic stimulation causes massive release of epinephrine/norepinephrine, causing hypertension." }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let examState = [];
+        let currentIndex = 0;
+        let timerInterval = null;
+        let timeRemaining = 50 * 60; // 50 Minutes
+
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Initialize exam state
+        window.addEventListener('DOMContentLoaded', () => {
+            examState = rawQuestionBank.map((q, idx) => ({
+                id: idx,
+                originalQ: q,
+                shuffledOptions: shuffleArray(q.o),
+                status: 'not_visited', 
+                selectedOption: null
+            }));
+            updatePaletteCounts();
+        });
+
+        // --- UI LOGIC ---
+
+        function toggleStartBtn() {
+            const isChecked = document.getElementById('agreeCheck').checked;
+            const btn = document.getElementById('startBtn');
+            if(isChecked) {
+                btn.removeAttribute('disabled');
+                btn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                btn.classList.add('bg-brand', 'hover:bg-brand-dark');
+            } else {
+                btn.setAttribute('disabled', 'true');
+                btn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                btn.classList.remove('bg-brand', 'hover:bg-brand-dark');
+            }
+        }
+
+        function startExam() {
+            document.getElementById('instructionsScreen').classList.add('hidden');
+            document.getElementById('examInterface').classList.remove('hidden');
+            document.getElementById('examInterface').classList.add('flex');
+            
+            // Mark first question as not answered rather than not visited
+            if(examState[0].status === 'not_visited') examState[0].status = 'not_answered';
+            
+            renderQuestion(0);
+            renderGrid();
+            startTimer();
+        }
+
+        function toggleSidebar() {
+            const panel = document.getElementById('sidePanel');
+            panel.classList.toggle('translate-x-full');
+        }
+
+        function startTimer() {
+            const display = document.getElementById('timerDisplay');
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                let m = Math.floor(timeRemaining / 60);
+                let s = timeRemaining % 60;
+                display.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    finishExam();
+                }
+            }, 1000);
+        }
+
+        function renderQuestion(index) {
+            currentIndex = index;
+            const qData = examState[index];
+            
+            document.getElementById('qNumber').innerText = (index + 1);
+            document.getElementById('questionText').innerHTML = `<p>${qData.originalQ.q}</p>`;
+            
+            const optsContainer = document.getElementById('optionsContainer');
+            optsContainer.innerHTML = '';
+            
+            qData.shuffledOptions.forEach((opt, optIndex) => {
+                const optId = `opt_${index}_${optIndex}`;
+                const isChecked = qData.selectedOption === opt ? 'checked' : '';
+                
+                const labelHTML = `
+                    <input type="radio" name="exam_option" id="${optId}" value="${opt}" onchange="selectOption('${opt.replace(/'/g, "\\'")}')" ${isChecked}>
+                    <label for="${optId}" class="w-full text-base font-medium text-gray-700">
+                        <div class="radio-icon"></div>
+                        <span class="mt-0.5 leading-snug">${opt}</span>
+                    </label>
+                `;
+                optsContainer.insertAdjacentHTML('beforeend', labelHTML);
+            });
+            renderGrid(); 
+        }
+
+        function selectOption(val) {
+            examState[currentIndex].selectedOption = val;
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'answered': return 'q-answered';
+                case 'not_answered': return 'q-not-answered';
+                case 'review': return 'q-review';
+                default: return 'q-not-visited';
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('questionGrid');
+            grid.innerHTML = '';
+            
+            examState.forEach((q, idx) => {
+                const btn = document.createElement('div');
+                btn.innerText = idx + 1;
+                btn.className = `q-btn text-sm shadow-sm ${getStatusClass(q.status)}`;
+                if(idx === currentIndex) btn.classList.add('q-active-shadow');
+                btn.onclick = () => jumpToQuestion(idx);
+                grid.appendChild(btn);
+            });
+            updatePaletteCounts();
+        }
+
+        function updatePaletteCounts() {
+            let ans=0, nAns=0, nVis=0, rev=0;
+            examState.forEach(q => {
+                if(q.status === 'answered') ans++;
+                else if(q.status === 'not_answered') nAns++;
+                else if(q.status === 'review') rev++;
+                else nVis++;
+            });
+            document.getElementById('cntAns').innerText = ans;
+            document.getElementById('cntNotAns').innerText = nAns;
+            document.getElementById('cntNotVis').innerText = nVis;
+            document.getElementById('cntRev').innerText = rev;
+        }
+
+        function syncCurrentStatus() {
+            const q = examState[currentIndex];
+            if(q.status !== 'review') {
+                if(q.selectedOption) q.status = 'answered';
+                else q.status = 'not_answered';
+            }
+        }
+
+        function jumpToQuestion(index) {
+            syncCurrentStatus();
+            if(examState[index].status === 'not_visited') examState[index].status = 'not_answered';
+            renderQuestion(index);
+        }
+
+        function saveAndNext() {
+            const q = examState[currentIndex];
+            if(q.selectedOption) q.status = 'answered';
+            else q.status = 'not_answered';
+            
+            if(currentIndex < examState.length - 1) jumpToQuestion(currentIndex + 1);
+            else renderGrid(); // Just update grid if on last question
+        }
+
+        function markForReview() {
+            examState[currentIndex].status = 'review';
+            if(currentIndex < examState.length - 1) jumpToQuestion(currentIndex + 1);
+            else renderGrid();
+        }
+
+        function clearResponse() {
+            examState[currentIndex].selectedOption = null;
+            examState[currentIndex].status = 'not_answered';
+            const radios = document.querySelectorAll('input[name="exam_option"]');
+            radios.forEach(r => r.checked = false);
+            renderGrid();
+        }
+
+        function confirmSubmit() {
+            document.getElementById('submitModal').classList.remove('hidden');
+        }
+
+        function closeSubmitModal() {
+            document.getElementById('submitModal').classList.add('hidden');
+        }
+
+        // --- SCORING & RESULTS ---
+        
+        function toggleReviewSection() {
+            const reviewWrapper = document.getElementById('reviewWrapper');
+            const btn = document.getElementById('reviewBtnToggle');
+            if (reviewWrapper.classList.contains('hidden')) {
+                reviewWrapper.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-eye-slash mr-2"></i> Hide Detailed Review';
+            } else {
+                reviewWrapper.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-book-open mr-2"></i> Show Detailed Review';
+            }
+        }
+
+        function finishExam() {
+            clearInterval(timerInterval);
+            document.getElementById('submitModal').classList.add('hidden');
+            document.getElementById('examInterface').classList.add('hidden');
+            document.getElementById('examInterface').classList.remove('flex');
+            
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('resultScreen').classList.add('flex');
+            
+            // Set Date and Time
+            const now = new Date();
+            const dateString = now.toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' });
+            document.getElementById('submissionTimeStamp').innerText = `Submitted on: ${dateString}`;
+
+            calculateScore();
+        }
+
+        function calculateScore() {
+            let correct = 0;
+            let incorrect = 0;
+            const container = document.getElementById('reviewContainer');
+            container.innerHTML = '';
+            
+            examState.forEach((q, idx) => {
+                const userAns = q.selectedOption;
+                const actualAns = q.originalQ.a;
+                let statusHtml = '';
+                
+                if(!userAns) {
+                    statusHtml = `<span class="bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-inner">Unattempted</span>`;
+                } else if(userAns === actualAns) {
+                    correct++;
+                    statusHtml = `<span class="bg-green-100 text-green-700 border border-green-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm"><i class="fa-solid fa-check mr-1"></i> Correct</span>`;
+                } else {
+                    incorrect++;
+                    statusHtml = `<span class="bg-red-100 text-red-700 border border-red-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm"><i class="fa-solid fa-xmark mr-1"></i> Incorrect</span>`;
+                }
+
+                const isMatch = userAns === actualAns;
+                const card = `
+                <div class="p-5 md:p-6 hover:bg-teal-50 transition-colors duration-200">
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-bold text-gray-800 text-lg leading-relaxed"><span class="text-teal-600">Q${idx+1}.</span> ${q.originalQ.q}</h4>
+                        <div class="ml-4 shrink-0">${statusHtml}</div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-sm">
+                            <p class="font-bold text-gray-500 mb-2 uppercase text-xs tracking-wider">Candidate's Selection</p>
+                            <p class="${!userAns ? 'italic text-gray-400' : (isMatch ? 'text-green-700 font-bold' : 'text-red-600 font-bold')}">
+                                ${userAns || 'No option selected'}
+                            </p>
+                        </div>
+                        <div class="bg-teal-50 p-4 rounded-lg border border-teal-200 shadow-sm">
+                            <p class="font-bold text-teal-800 mb-2 uppercase text-xs tracking-wider">Correct Option</p>
+                            <p class="text-teal-700 font-bold">${actualAns}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 bg-blue-50 border-l-4 border-brand p-4 rounded-r-lg text-sm text-gray-700 shadow-sm">
+                        <p class="font-bold mb-2 text-brand uppercase text-xs tracking-wider"><i class="fa-solid fa-lightbulb mr-2 text-yellow-500"></i>Pharmacological Rationale</p>
+                        <p class="leading-relaxed">${q.originalQ.exp}</p>
+                    </div>
+                </div>
+                `;
+                container.insertAdjacentHTML('beforeend', card);
+            });
+
+            const totalQuestions = examState.length;
+            const marksCorrect = correct * 3;
+            const marksPenalty = incorrect * 1;
+            const finalScore = marksCorrect - marksPenalty;
+            const accuracy = correct + incorrect === 0 ? 0 : ((correct / (correct + incorrect)) * 100).toFixed(1);
+
+            document.getElementById('resTotalScore').innerText = finalScore;
+            document.getElementById('resCorrect').innerText = correct;
+            document.getElementById('resIncorrect').innerText = incorrect;
+            document.getElementById('resAccuracy').innerText = accuracy;
+        }
+    </script>
+</body>
+</html>
