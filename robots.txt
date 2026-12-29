@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /janata/owner.html
+Disallow: /bhaskar-pharma.github.io/janata/owner.html
 
 Sitemap: https://bhaskarraj309-afk.github.io/bhaskar-pharma.github.io/sitemap.xml
